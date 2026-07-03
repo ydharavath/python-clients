@@ -96,6 +96,13 @@ def parse_args() -> argparse.Namespace:
         default="",
         help="Custom configurations to be sent to the server as key value pairs <key:value,key:value,...>",
     )
+    parser.add_argument(
+        "--rate",
+        type=float,
+        default=None,
+        help="Speaking rate / pace as a speed multiplier (0.5-2.0; >1 faster, <1 slower). "
+        "Convenience alias that sets the 'pace' key in --custom-configuration.",
+    )
     parser = add_connection_argparse_parameters(parser)
     args = parser.parse_args()
     if args.output is not None:
@@ -199,9 +206,15 @@ def main() -> int:
             custom_dictionary_input = read_file_to_dict(args.custom_dictionary)
 
         custom_configuration_kwargs = {}
+        custom_config = {}
         if args.custom_configuration:
             from riva.client.tts import parse_custom_configuration
-            custom_configuration_kwargs['custom_configuration'] = parse_custom_configuration(args.custom_configuration)
+            custom_config = parse_custom_configuration(args.custom_configuration)
+        # --rate is a convenience alias for the "pace" custom-configuration key.
+        if args.rate is not None:
+            custom_config['pace'] = str(args.rate)
+        if custom_config:
+            custom_configuration_kwargs['custom_configuration'] = custom_config
 
         print("Generating audio for request...")
         start = time.time()
